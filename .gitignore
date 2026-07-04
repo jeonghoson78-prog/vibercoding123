@@ -1,0 +1,10 @@
+.venv/
+.idea/
+__pycache__/
+*.pyc
+data/
+*.db
+*.xlsx
+주유소_데이터.json
+.DS_Store
+Thumbs.db

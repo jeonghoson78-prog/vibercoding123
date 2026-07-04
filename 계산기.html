@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>계산기</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+        }
+
+        .calculator {
+            width: 320px;
+            background: #1e1e2f;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
+                        0 0 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        .display {
+            background: #12121a;
+            border-radius: 12px;
+            padding: 20px 16px 12px;
+            margin-bottom: 20px;
+            text-align: right;
+            min-height: 90px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .expression {
+            color: #666;
+            font-size: 14px;
+            min-height: 20px;
+            word-break: break-all;
+        }
+
+        .result {
+            color: #fff;
+            font-size: 42px;
+            font-weight: 300;
+            word-break: break-all;
+            line-height: 1.2;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            height: 64px;
+            border: none;
+            border-radius: 12px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.15s;
+            font-family: inherit;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-number {
+            background: #2a2a3d;
+            color: #fff;
+        }
+
+        .btn-number:hover {
+            background: #35354d;
+        }
+
+        .btn-operator {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .btn-operator:hover {
+            background: #ff6b81;
+        }
+
+        .btn-operator.active {
+            background: #fff;
+            color: #e94560;
+        }
+
+        .btn-function {
+            background: #3a3a52;
+            color: #aaa;
+        }
+
+        .btn-function:hover {
+            background: #4a4a62;
+            color: #fff;
+        }
+
+        .btn-equals {
+            background: #0f3460;
+            color: #fff;
+            grid-row: span 2;
+            height: auto;
+        }
+
+        .btn-equals:hover {
+            background: #1a5080;
+        }
+
+        .btn-zero {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="btn-function" data-action="clear">AC</button>
+            <button class="btn-function" data-action="toggle-sign">±</button>
+            <button class="btn-function" data-action="percent">%</button>
+            <button class="btn-operator" data-action="operator" data-value="/">÷</button>
+
+            <button class="btn-number" data-action="number" data-value="7">7</button>
+            <button class="btn-number" data-action="number" data-value="8">8</button>
+            <button class="btn-number" data-action="number" data-value="9">9</button>
+            <button class="btn-operator" data-action="operator" data-value="*">×</button>
+
+            <button class="btn-number" data-action="number" data-value="4">4</button>
+            <button class="btn-number" data-action="number" data-value="5">5</button>
+            <button class="btn-number" data-action="number" data-value="6">6</button>
+            <button class="btn-operator" data-action="operator" data-value="-">−</button>
+
+            <button class="btn-number" data-action="number" data-value="1">1</button>
+            <button class="btn-number" data-action="number" data-value="2">2</button>
+            <button class="btn-number" data-action="number" data-value="3">3</button>
+            <button class="btn-operator" data-action="operator" data-value="+">+</button>
+
+            <button class="btn-number btn-zero" data-action="number" data-value="0">0</button>
+            <button class="btn-number" data-action="decimal">.</button>
+            <button class="btn-equals" data-action="equals">=</button>
+        </div>
+    </div>
+
+    <script>
+        const expressionEl = document.getElementById("expression");
+        const resultEl = document.getElementById("result");
+        const operatorBtns = document.querySelectorAll(".btn-operator");
+
+        let currentValue = "0";
+        let previousValue = "";
+        let operator = null;
+        let shouldResetDisplay = false;
+
+        function updateDisplay() {
+            resultEl.textContent = formatNumber(currentValue);
+            expressionEl.textContent = previousValue && operator
+                ? `${formatNumber(previousValue)} ${getOperatorSymbol(operator)}`
+                : "";
+        }
+
+        function formatNumber(value) {
+            if (value === "" || value === "-") return value || "0";
+            const num = parseFloat(value);
+            if (isNaN(num)) return "0";
+            if (value.includes(".") && value.endsWith(".")) {
+                const intPart = Math.abs(parseInt(value)).toLocaleString("ko-KR");
+                const sign = num < 0 ? "-" : "";
+                return sign + intPart + ".";
+            }
+            const str = num.toLocaleString("ko-KR", { maximumFractionDigits: 10 });
+            return str;
+        }
+
+        function getOperatorSymbol(op) {
+            return { "+": "+", "-": "−", "*": "×", "/": "÷" }[op] || op;
+        }
+
+        function setActiveOperator(op) {
+            operatorBtns.forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.value === op);
+            });
+        }
+
+        function inputNumber(digit) {
+            if (shouldResetDisplay) {
+                currentValue = digit;
+                shouldResetDisplay = false;
+            } else {
+                currentValue = currentValue === "0" ? digit : currentValue + digit;
+            }
+            updateDisplay();
+        }
+
+        function inputDecimal() {
+            if (shouldResetDisplay) {
+                currentValue = "0.";
+                shouldResetDisplay = false;
+            } else if (!currentValue.includes(".")) {
+                currentValue += ".";
+            }
+            updateDisplay();
+        }
+
+        function clear() {
+            currentValue = "0";
+            previousValue = "";
+            operator = null;
+            shouldResetDisplay = false;
+            setActiveOperator(null);
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            if (currentValue === "0") return;
+            currentValue = currentValue.startsWith("-")
+                ? currentValue.slice(1)
+                : "-" + currentValue;
+            updateDisplay();
+        }
+
+        function percent() {
+            currentValue = String(parseFloat(currentValue) / 100);
+            updateDisplay();
+        }
+
+        function setOperator(op) {
+            if (operator && !shouldResetDisplay) {
+                calculate();
+            }
+            previousValue = currentValue;
+            operator = op;
+            shouldResetDisplay = true;
+            setActiveOperator(op);
+            updateDisplay();
+        }
+
+        function calculate() {
+            if (!operator || previousValue === "") return;
+
+            const prev = parseFloat(previousValue);
+            const curr = parseFloat(currentValue);
+            let result;
+
+            switch (operator) {
+                case "+": result = prev + curr; break;
+                case "-": result = prev - curr; break;
+                case "*": result = prev * curr; break;
+                case "/":
+                    if (curr === 0) {
+                        resultEl.textContent = "오류";
+                        expressionEl.textContent = "0으로 나눌 수 없습니다";
+                        currentValue = "0";
+                        previousValue = "";
+                        operator = null;
+                        shouldResetDisplay = true;
+                        setActiveOperator(null);
+                        return;
+                    }
+                    result = prev / curr;
+                    break;
+            }
+
+            const resultStr = String(parseFloat(result.toPrecision(12)));
+            expressionEl.textContent = `${formatNumber(previousValue)} ${getOperatorSymbol(operator)} ${formatNumber(currentValue)} =`;
+            currentValue = resultStr;
+            previousValue = "";
+            operator = null;
+            shouldResetDisplay = true;
+            setActiveOperator(null);
+            resultEl.textContent = formatNumber(currentValue);
+        }
+
+        document.querySelector(".buttons").addEventListener("click", (e) => {
+            const btn = e.target.closest("button");
+            if (!btn) return;
+
+            const action = btn.dataset.action;
+            const value = btn.dataset.value;
+
+            switch (action) {
+                case "number": inputNumber(value); break;
+                case "decimal": inputDecimal(); break;
+                case "operator": setOperator(value); break;
+                case "equals": calculate(); break;
+                case "clear": clear(); break;
+                case "toggle-sign": toggleSign(); break;
+                case "percent": percent(); break;
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key >= "0" && e.key <= "9") inputNumber(e.key);
+            else if (e.key === ".") inputDecimal();
+            else if (e.key === "+") setOperator("+");
+            else if (e.key === "-") setOperator("-");
+            else if (e.key === "*") setOperator("*");
+            else if (e.key === "/") { e.preventDefault(); setOperator("/"); }
+            else if (e.key === "Enter" || e.key === "=") calculate();
+            else if (e.key === "Escape") clear();
+            else if (e.key === "Backspace") {
+                if (currentValue.length > 1) {
+                    currentValue = currentValue.slice(0, -1);
+                } else {
+                    currentValue = "0";
+                }
+                updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
